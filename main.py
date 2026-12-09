@@ -10,7 +10,7 @@ esp.osdebug(0)
 gc.collect()
 
 SSID = "AcademiasIndetec"
-PASSWORD = "Indetec2026"
+PASSWORD = ""
 
 led_r = machine.PWM(machine.Pin(25), freq=1000)
 led_g = machine.PWM(machine.Pin(26), freq=1000)
