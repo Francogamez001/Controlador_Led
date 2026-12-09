@@ -212,7 +212,7 @@ while True:
         finally:
             cliente.close()
 
-    except OSError:
-        pass
+        except OSError:
+            pass
 
     gc.collect()
