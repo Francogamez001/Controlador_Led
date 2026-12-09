@@ -6,7 +6,7 @@ esp.osdebug(0)
 gc.collect()
 
 ssid = "AcademiasIndetec"
-password = ""
+password = "Indetec_2026"
 
 wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
