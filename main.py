@@ -63,7 +63,10 @@ async def update(request):
     #gpio_param = request.args.get("output")
     #state_param = request.args.get("state")
 
-    print(request)
+    datos = request.json
+    colores[0] = datos["color1"]
+    colores[1] = datos["color2"]
+    colores[2] = datos["color3"]
 
     return "OK", 200, {"Content-Type": "text/plain"}
 
