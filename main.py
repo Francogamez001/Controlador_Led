@@ -1,4 +1,9 @@
 import time
+try:
+    import asyncio
+except ImportError:
+    import uasyncio as asyncio
+    
 from microdot import Microdot, send_file
 from machine import Pin, PWM
 
@@ -70,4 +75,14 @@ async def update(request):
 
     return "OK", 200, {"Content-Type": "text/plain"}
 
-app.run(port=80)
+async def ciclo():
+    establecer_color(colores[indice])
+    while True:
+        actualizar_ciclo()
+        await asyncio.sleep_ms(50)
+
+async def main():
+    asyncio.create_task(ciclo())
+    await app.start_server(port=80)
+
+asyncio.run(main())
