@@ -1,9 +1,5 @@
 import time
-try:
-    import asyncio
-except ImportError:
-    import uasyncio as asyncio
-    
+import asyncio    
 from microdot import Microdot, send_file
 from machine import Pin, PWM
 
