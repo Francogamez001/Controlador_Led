@@ -58,7 +58,7 @@ async def css(request):
 async def js(request):
     return send_file("script.js")
 
-@app.route("/update")
+@app.route("/update", methods=["POST"])
 async def update(request):
     #gpio_param = request.args.get("output")
     #state_param = request.args.get("state")
