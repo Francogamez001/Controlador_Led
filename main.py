@@ -1,20 +1,10 @@
-import network
-import socket
-import machine
 import time
-import json
-import gc
-import esp
+from microdot import Microdot, send_file
+from machine import Pin, PWM
 
-esp.osdebug(0)
-gc.collect()
-
-SSID = "AcademiasIndetec"
-PASSWORD = ""
-
-led_r = machine.PWM(machine.Pin(25), freq=1000)
-led_g = machine.PWM(machine.Pin(26), freq=1000)
-led_b = machine.PWM(machine.Pin(27), freq=1000)
+led_r = PWM(Pin(25), freq=1000)
+led_g = PWM(Pin(26), freq=1000)
+led_b = PWM(Pin(27), freq=1000)
 
 colores = ["#0000ff", "#ff0000", "#ffff00"]
 
@@ -54,165 +44,27 @@ def actualizar_ciclo():
 
         ultimo_cambio = ahora
 
-wlan = network.WLAN(network.STA_IF)
-wlan.active(True)
+app = Microdot()
 
-print("Conectando a", SSID)
+@app.route("/")
+async def index(request):
+    return send_file("index.html")
 
-wlan.connect(SSID, PASSWORD)
+@app.route("/style.css")
+async def css(request):
+    return send_file("style.css")
 
-intentos = 0
+@app.route("/script.js")
+async def js(request):
+    return send_file("script.js")
 
-while not wlan.isconnected() and intentos < 20:
-    print("Esperando conexion...")
-    time.sleep(1)
-    intentos += 1
+@app.route("/update")
+async def update(request):
+    #gpio_param = request.args.get("output")
+    #state_param = request.args.get("state")
 
-if not wlan.isconnected():
-    raise RuntimeError("No se pudo conectar al WiFi")
+    print(request)
 
-ip = wlan.ifconfig()[0]
+    return "OK", 200, {"Content-Type": "text/plain"}
 
-print("Conexion exitosa")
-print("IP:", ip)
-
-def responder(cliente, codigo, contenido):
-    respuesta = json.dumps(contenido)
-
-    encabezado = (
-        "HTTP/1.1 " + codigo + "\r\n"
-        "Content-Type: application/json\r\n"
-        "Access-Control-Allow-Origin: *\r\n"
-        "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
-        "Access-Control-Allow-Headers: Content-Type\r\n"
-        "Content-Length: " + str(len(respuesta)) + "\r\n"
-        "Connection: close\r\n"
-        "\r\n"
-    )
-
-    cliente.send(encabezado.encode())
-    cliente.send(respuesta.encode())
-
-def procesar_solicitud(cliente):
-    global colores, indice, ultimo_cambio
-
-    cliente.settimeout(2)
-
-    datos = b""
-
-    while b"\r\n\r\n" not in datos:
-        parte = cliente.recv(512)
-
-        if not parte:
-            return
-
-        datos += parte
-
-    encabezados, cuerpo = datos.split(b"\r\n\r\n", 1)
-
-    lineas = encabezados.decode().split("\r\n")
-    metodo, ruta, version = lineas[0].split(" ")
-
-    longitud = 0
-
-    for linea in lineas[1:]:
-        if linea.lower().startswith("content-length:"):
-            longitud = int(linea.split(":")[1].strip())
-
-    while len(cuerpo) < longitud:
-        parte = cliente.recv(512)
-
-        if not parte:
-            break
-
-        cuerpo += parte
-
-    if metodo == "OPTIONS":
-        responder(cliente, "204 No Content", {})
-        return
-
-    if ruta == "/api/status" and metodo == "GET":
-        responder(cliente, "200 OK", {
-            "connected": True,
-            "colors": colores,
-            "ip": ip
-        })
-        return
-
-    if ruta == "/api/colors" and metodo == "POST":
-        try:
-            datos_json = json.loads(cuerpo.decode())
-
-            nuevos_colores = [
-                datos_json["color1"],
-                datos_json["color2"],
-                datos_json["color3"]
-            ]
-
-            for color in nuevos_colores:
-                convertir_color(color)
-
-            colores = nuevos_colores
-            indice = 0
-            establecer_color(colores[indice])
-            ultimo_cambio = time.ticks_ms()
-
-            print("Nuevos colores recibidos:", colores)
-
-            responder(cliente, "200 OK", {
-                "success": True,
-                "colors": colores
-            })
-
-        except Exception as error:
-            print("Error:", error)
-
-            responder(cliente, "400 Bad Request", {
-                "success": False,
-                "error": str(error)
-            })
-
-        return
-
-    responder(cliente, "404 Not Found", {
-        "error": "Ruta no encontrada"
-    })
-
-servidor = socket.socket()
-
-servidor.setsockopt(
-    socket.SOL_SOCKET,
-    socket.SO_REUSEADDR,
-    1
-)
-
-servidor.bind(("0.0.0.0", 80))
-servidor.listen(2)
-servidor.settimeout(0.1)
-
-print("Servidor iniciado")
-print("Abrir desde la red local:", "http://" + ip)
-
-establecer_color(colores[0])
-
-while True:
-
-    actualizar_ciclo()
-
-    try:
-        cliente, direccion = servidor.accept()
-
-        try:
-            print("Solicitud desde:", direccion)
-            procesar_solicitud(cliente)
-
-        except Exception as error:
-            print("Error de solicitud:", error)
-
-        finally:
-            cliente.close()
-
-        except OSError:
-            pass
-
-    gc.collect()
+app.run(port=80)
