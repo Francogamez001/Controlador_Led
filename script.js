@@ -4,6 +4,14 @@ const colorInputs = [
 	document.querySelector("#color-3"),
 ];
 
+const estado = document.querySelector("#connection-status");
+const etiqueta = document.querySelector("#connection-label");
+
+function mostrarConexion(conectado) {
+	estado.classList.toggle("conectado", conectado);
+	etiqueta.textContent = conectado ? "ESP32 conectado" : "ESP32 desconectado";
+}
+
 function aplicarColoresEnInputs(colores) {
 	if (!Array.isArray(colores)) return;
 	colores.slice(0, 3).forEach((hex, idx) => {
@@ -14,27 +22,21 @@ function aplicarColoresEnInputs(colores) {
 }
 
 async function enviarColores() {
-	const payload = {	
-		color1: colorInputs[0]?.value,
-		color2: colorInputs[1]?.value,
-		color3: colorInputs[2]?.value,
+	const paquete = {
+		color1: colorInputs[0].value,
+		color2: colorInputs[1].value,
+		color3: colorInputs[2].value,
 	};
 
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), 2000);
-    const BASE_URL = "";
 	try {
-		const res = await fetch(`${BASE_URL}/update`, {
+		const respuesta = await fetch("/update", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(payload),
-			signal: controller.signal,
+			body: JSON.stringify(paquete),
 		});
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-	} catch (_) {
-		console.error("Not connected");
-	} finally {
-		clearTimeout(timer);
+		mostrarConexion(respuesta.ok);
+	} catch (error) {
+		mostrarConexion(false);
 	}
 }
 
