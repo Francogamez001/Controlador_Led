@@ -14,7 +14,7 @@ function aplicarColoresEnInputs(colores) {
 }
 
 async function enviarColores() {
-	const payload = {
+	const payload = {	
 		color1: colorInputs[0]?.value,
 		color2: colorInputs[1]?.value,
 		color3: colorInputs[2]?.value,
@@ -22,7 +22,7 @@ async function enviarColores() {
 
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), 2000);
-
+    const BASE_URL = "";
 	try {
 		const res = await fetch(`${BASE_URL}/update`, {
 			method: "POST",
